@@ -34,4 +34,35 @@ public class InventoryTests
         foreach (var stat in UpgradeLocationIds.Stats)
             Assert.Equal(0, inv.Progressives(stat));
     }
+
+    [Fact]
+    public void AllUpgradesReceived_is_false_until_every_ladder_is_full()
+    {
+        var inv = new Inventory();
+        Assert.False(inv.AllUpgradesReceived);
+
+        foreach (var stat in UpgradeLocationIds.Stats)
+            for (var i = 0; i < UpgradeProgressions.MaxTier; i++)
+                inv.Receive(ProgressiveItemIds.For(stat));
+
+        Assert.True(inv.AllUpgradesReceived);
+    }
+
+    [Fact]
+    public void AllUpgradesReceived_stays_false_if_one_stat_lags()
+    {
+        var inv = new Inventory();
+        foreach (var stat in UpgradeLocationIds.Stats)
+            for (var i = 0; i < UpgradeProgressions.MaxTier; i++)
+                inv.Receive(ProgressiveItemIds.For(stat));
+        // Now remove one — can't actually "remove" from the inventory, so
+        // simulate by only inventing a fresh one that's missing one item.
+        var partial = new Inventory();
+        foreach (var stat in UpgradeLocationIds.Stats)
+        {
+            var count = stat == "Speed" ? UpgradeProgressions.MaxTier - 1 : UpgradeProgressions.MaxTier;
+            for (var i = 0; i < count; i++) partial.Receive(ProgressiveItemIds.For(stat));
+        }
+        Assert.False(partial.AllUpgradesReceived);
+    }
 }

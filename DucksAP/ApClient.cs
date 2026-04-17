@@ -31,6 +31,9 @@ internal sealed class ApClient
 
     private WebSocket? _ws;
     private bool _connected;
+    private bool _goalSent;
+
+    private const int StatusClientGoal = 30;
 
     public ApClient(string url, string slot, string password,
         Inventory inventory, CheckedLocations checkedLocations, MelonLogger.Instance log)
@@ -68,6 +71,7 @@ internal sealed class ApClient
         _ws?.Close();
         _ws = null;
         _connected = false;
+        _goalSent = false;
     }
 
     /// <summary>
@@ -190,5 +194,22 @@ internal sealed class ApClient
             var label = stat is null ? $"id={itemId}" : $"Progressive {stat} (now {_inventory.Progressives(stat)})";
             _log.Msg($"[ap] item {label} from player={fromPlayer} location={fromLocation}");
         }
+        MaybeSendGoal();
+    }
+
+    private void MaybeSendGoal()
+    {
+        if (_goalSent || !_inventory.AllUpgradesReceived) return;
+        var packet = new JArray
+        {
+            new JObject
+            {
+                ["cmd"] = "StatusUpdate",
+                ["status"] = StatusClientGoal,
+            },
+        };
+        _ws?.Send(packet.ToString(Formatting.None));
+        _goalSent = true;
+        _log.Msg("[ap] -> StatusUpdate (CLIENT_GOAL) — all 25 progressives received, seed complete!");
     }
 }

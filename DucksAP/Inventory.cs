@@ -25,4 +25,16 @@ internal sealed class Inventory
         if (stat is null) return;
         _progressives.AddOrUpdate(stat, 1, (_, count) => count + 1);
     }
+
+    /// <summary>True when every upgrade ladder has been fully delivered (5 of
+    /// each progressive), matching the APWorld's completion_condition.</summary>
+    public bool AllUpgradesReceived
+    {
+        get
+        {
+            foreach (var stat in UpgradeLocationIds.Stats)
+                if (Progressives(stat) < UpgradeProgressions.MaxTier) return false;
+            return true;
+        }
+    }
 }

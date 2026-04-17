@@ -37,4 +37,19 @@ public class UpgradePermissionTests
     {
         Assert.False(UpgradePermission.CanBuy("Speed", 107f, 99));
     }
+
+    // Passed as strings (parsed at runtime) rather than typed enum values so
+    // xUnit's Theory discovery doesn't need to eagerly resolve every
+    // transitive dependency of the declaring DucksAP assembly.
+    [Theory]
+    [InlineData("Speed",   100f, 0,  nameof(UpgradeRefusal.None))]
+    [InlineData("Speed",   105f, 0,  nameof(UpgradeRefusal.NotEnoughProgressives))]
+    [InlineData("Speed",   125f, 99, nameof(UpgradeRefusal.AlreadyMaxed))]
+    [InlineData("Speed",   107f, 99, nameof(UpgradeRefusal.OffGridValue))]
+    [InlineData("Mystery", 100f, 99, nameof(UpgradeRefusal.UnknownStat))]
+    public void CheckRefusal_returns_specific_reason(string stat, float current, int received, string expected)
+    {
+        var parsed = (UpgradeRefusal)System.Enum.Parse(typeof(UpgradeRefusal), expected);
+        Assert.Equal(parsed, UpgradePermission.CheckRefusal(stat, current, received));
+    }
 }

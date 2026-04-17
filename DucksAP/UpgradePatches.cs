@@ -48,13 +48,21 @@ internal static class UpgradePatches
     {
         var target = Methods[__originalMethod.Name];
         __state = target.Read(__instance.localPlayer);
-        if (!UpgradePermission.CanBuy(target.Stat, __state, ReceivedCount(target.Stat)))
-        {
-            Melon<Mod>.Logger.Msg($"[gate] refused {target.Stat}: awaiting Progressive {target.Stat} from Archipelago");
-            return false;
-        }
-        return true;
+        var refusal = UpgradePermission.CheckRefusal(target.Stat, __state, ReceivedCount(target.Stat));
+        if (refusal == UpgradeRefusal.None) return true;
+
+        Melon<Mod>.Logger.Msg($"[gate] refused {target.Stat}: {Describe(refusal, target.Stat)}");
+        return false;
     }
+
+    private static string Describe(UpgradeRefusal refusal, string stat) => refusal switch
+    {
+        UpgradeRefusal.AlreadyMaxed => "already fully upgraded",
+        UpgradeRefusal.NotEnoughProgressives => $"awaiting Progressive {stat} from Archipelago",
+        UpgradeRefusal.OffGridValue => "off-grid stat value (corrupt save?)",
+        UpgradeRefusal.UnknownStat => "unknown stat (bug)",
+        _ => "refused",
+    };
 
     private static void Postfix(MethodBase __originalMethod, Garage __instance, float __state)
     {

@@ -1,0 +1,14 @@
+<Project>
+  <PropertyGroup>
+    <!-- Point at the Ducks Can Drive install. Override by setting the DUCKS_DIR
+         environment variable or editing this file locally. -->
+    <DucksDir Condition="'$(DUCKS_DIR)' != ''">$(DUCKS_DIR)</DucksDir>
+    <DucksDir Condition="'$(DucksDir)' == ''">E:\SteamLibrary\steamapps\common\Ducks Can Drive</DucksDir>
+
+    <GameManagedDir>$(DucksDir)\Ducks Can Drive_Data\Managed</GameManagedDir>
+    <MelonDir>$(DucksDir)\MelonLoader\net35</MelonDir>
+
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+</Project>

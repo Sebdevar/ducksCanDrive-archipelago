@@ -1,0 +1,142 @@
+# DucksAP — Archipelago client for Ducks Can Drive
+
+MelonLoader mod that will eventually bridge *Ducks Can Drive* (Steam app 2472840, free, by Joseph Cook, 2023) to an Archipelago multiworld. Active project, continued from work in the sibling Archipelago fork.
+
+## Where things live
+
+- **Mod project (this folder):** `E:\JetBrainsProjects\ducks-archipelago\`
+- **Game install:** `E:\SteamLibrary\steamapps\common\Ducks Can Drive\`
+- **Decompiled game source (ilspycmd 9.1 output, 58 .cs files):** `E:\JetBrainsProjects\Archipelago\.claude\decompiled\DucksCanDrive\`
+- **Ilspycmd binary (net8 dotnet tool):** `E:\JetBrainsProjects\Archipelago\.claude\tools\ilspycmd\unpacked\tools\net8.0\any\ilspycmd.dll`
+- **Archipelago fork (for the APWorld, not written yet):** `E:\JetBrainsProjects\Archipelago\`
+- **Sibling AP project:** `E:\JetBrainsProjects\vc-archipelago\` (separate game — VC — unrelated code but same author pattern)
+- **Game save:** `%LOCALAPPDATA%\..\LocalLow\Joseph Cook\Ducks Can Drive\car.dcd` (binary-serialized CarData: 5 floats)
+
+## Confirmed facts about the game
+
+- **Unity Mono** (not IL2CPP). `Assembly-CSharp.dll` is 73 KB — entire codebase is small.
+- **`websocket-sharp.dll` already shipped** in the game's Managed folder — no extra dependency needed for AP server connection.
+- **Steamworks.NET integrated.** `SetAchievement`/`GetAchievement`/`StoreStats` hooks exist.
+- **Photon PUN** used for multiplayer. City (delivery) scene is Photon; time-trial scenes are fully offline.
+- **Dev PDB leak:** Unity project path `C:\Users\joeyc\DuckDrive\...` → dev's Steam community handle likely "joeyc".
+
+## Feasibility verdict: Feasible
+
+## Content surface (fully mapped from decompile)
+
+### Upgrades — `Garage.cs`
+5 stats × 5 tiers = **25 upgrade locations**. Each tier costs $500. Button becomes `interactable=false` at tier 5 — ideal gate point.
+
+| Stat | Values |
+|---|---|
+| `onRoadSpeed` | 100→105→110→115→120→125 |
+| `accelaration` (sic) | 20→21→22→23→24→25 |
+| `offRoadMultiplier` | 0.5→0.6→0.7→0.8→0.9→1.0 |
+| `boostForce` | 50→52.5→55→57.5→60→62.5 |
+| `turn` (handling) | 5→5.25→5.5→5.75→6→6.25 |
+
+### Time-trial tracks — `TimeTrialCar.cs`
+Scene names (all fully offline, no Photon):
+- `Duck Circuit Offline` (par < 35s)
+- `Lake Loop Offline` (par < 40s)
+- `Quack Crossing Offline` (par < 45s)
+- `Wing Circuit Offline` (par < 54s)
+- `Blackbill Ship Offline` (par < 95s)
+- `Bill Beach Offline` (par < 90s)
+- `Banana Offline` (secret, no par — just finish)
+
+### Books — `Book.cs` / `BookManager.cs`
+8 collectibles. GameObjects named `Book1`..`Book8`. `Book.OnTriggerEnter` sets `PlayerPrefs.SetInt(gameObject.name, 1)`. Finding all 8 unlocks all primary car colors + `ACH_BOOKS`.
+
+### Steam achievements (14 total, all accounted for)
+`ACH_UPGRADE`, `ACH_UPGRADE_ONE`, `ACH_UPGRADE_FULL`, `ACH_WINNER`, `ACH_WIN_10`, `ACH_WIN_100`, `ACH_DUCK_CIRCUIT`, `ACH_LAKE_LOOP`, `ACH_QUACK_CROSSING`, `ACH_WING_CIRCUIT`, `ACH_BLACKBILL_SHIP`, `ACH_BILL_BEACH`, `ACH_BANANA`, `ACH_BOOKS`.
+
+### Cosmetics — `Cosmetics.cs`
+9 primary colors (gated on all 8 books), gold color (`ACH_UPGRADE_FULL`), 3 duck skins + 3 hats (gated on specific TT par times), banana car (`ACH_BANANA`), penguin + supporter car (DLC-gated: 2582580 / 2546870).
+
+### PlayerPrefs (resync surface)
+- `Duck Circuit Offline`, `Lake Loop Offline`, `Quack Crossing Offline`, `Wing Circuit Offline`, `Blackbill Ship Offline`, `Bill Beach Offline`, `Banana Offline` — floats, default 6000
+- `Wins`, `Seconds`, `Thirds` — aggregate medal counters (multiplayer only, not per-track)
+- `Book1`..`Book8` — int, presence = found
+- `Car Colour`, `Duck Skin`, `Duck Hat`, `SupporterCarChoice` — current equip
+
+## AP scoping (recommended mixed-mode)
+
+~46 locations: 7 TT finishes + 6 TT par-times + 8 books + 25 upgrade tiers. Upgrades require the multiplayer `City` scene, but the game supports private 1-player Photon rooms via `JoinOrCreatePrivateRoom`, so solo AP play is viable.
+
+Single-player-only scoping is only ~21 locations (no upgrades) — too thin.
+
+## BepInEx vs MelonLoader
+
+**MelonLoader, chosen.** Installed. `MelonLoader/net35/MelonLoader.dll` + `0Harmony.dll` present. `Mods/`, `Plugins/`, `UserData/`, `UserLibs/` folders created by initial game launch.
+
+## Patch points (all in `Mod.cs` or future patch files)
+
+| Purpose | Target |
+|---|---|
+| Location check: upgrade bought | Postfix `Garage.UpgradeSpeed/Acceleration/Offroad/Boost/Handling` (already stubbed) |
+| Item delivery: gate upgrade purchase | Prefix `Garage.UpgradeXxx` — skip if required AP item not received |
+| Location check: TT finished / par time beaten | Postfix `TimeTrialCar.FinishTimeTrial` — `SceneManager.GetActiveScene().name` tells you which track |
+| Location check: book found | Postfix `Book.OnTriggerEnter` — `gameObject.name` tells you which book |
+| Item delivery: starting money / stats | Patch `Car.Start` |
+| Item delivery: track unlocks | Disable TT menu buttons for tracks not yet received |
+| Resync on AP connect | Read `PlayerPrefs` + `car.dcd` for completion state |
+
+## Current status
+
+- ✅ Feasibility assessed
+- ✅ Assembly decompiled and mapped
+- ✅ MelonLoader installed
+- ✅ Mod project scaffolded — net472, HintPath → game folder
+- ✅ Hello-World Harmony patches smoke-tested in game (2026-04-18): `DucksAP v0.0.1 loaded`, `UpgradeSpeed` postfix fires on click
+- ✅ Refactor: one `UpgradePatches` class with `TargetMethods()` + `__state` prefix covers all 5 `Garage.Upgrade*` — filters money-gated no-ops via before/after diff, routes via pure `UpgradeProgressions.TierReached` → `LocationRouter`
+- ✅ `DucksAP.Tests` xUnit project, 13 passing (`dotnet test`)
+- ✅ `ApClient` — WebSocket (via shipped `websocket-sharp.dll`) + Newtonsoft (via MelonLoader's own copy), full Connect handshake verified against a live server (2026-04-18). Pending-checks queue buffers `LocationChecks` until `Connected` arrives. `ReceivedItems` and `ConnectionRefused` handlers in place (received items are logged; applying them to game state is next).
+- ✅ `UpgradeLocationIds` / `ProgressiveItemIds` — C# mirror of the APWorld's ID math, unit-tested so drift between mod and APWorld fails loudly.
+- ✅ APWorld (`E:\JetBrainsProjects\Archipelago\worlds\duckscandrive\`) — 25 upgrade locations, 25 progressive items, goal = fully upgraded car. 12 pytest tests green. `required_client_version = (0, 5, 0)`.
+- ✅ Round-trip verified against live server (2026-04-18): buying an upgrade → `LocationChecks` → server `ReceivedItems` → logged client-side.
+- ✅ `Inventory` + `UpgradePermission` + Harmony `Prefix` gate — players cannot buy upgrade Tier N in-game until the server has delivered N-1 `Progressive <Stat>` items. Tier 1 remains free (sphere-1 by design). 51 xUnit tests green.
+- ⏳ **Next:** write a setup_en.md tutorial + apply starting money/stats on `Car.Start` so AP-provided progressives can unlock tiers deterministically even on a fresh save.
+- ⏳ Then: Books (`Book.OnTriggerEnter`), Time-trials (`TimeTrialCar.FinishTimeTrial`), resync-on-connect from PlayerPrefs + `car.dcd`.
+- ⏳ Then: flesh out APWorld — add books + TT locations, options (goal tier, starting upgrades, etc.), and a setup_en.md tutorial.
+
+## Build / deploy
+
+- `dotnet build DucksAP.sln` (uses the 8.0 SDK on PATH). Rider works too but is not required.
+- `Directory.Build.props` holds `DucksDir` (default `E:\SteamLibrary\steamapps\common\Ducks Can Drive`); override with `DUCKS_DIR` env var or edit the file.
+- `DeployToMods` MSBuild target auto-copies `DucksAP.dll` → `<game>\Mods\` after every build. Pass `-p:CopyToMods=false` to disable. Tests project opts out of deploy.
+- `dotnet test DucksAP.sln` runs xUnit tests against the pure-logic surface (`UpgradeProgressions` etc.) — Unity/MelonLoader-coupled types are not exercised.
+
+## Project layout
+
+```
+ducks-archipelago/
+├── DucksAP.sln
+├── Directory.Build.props      # DucksDir / GameManagedDir / MelonDir
+├── DucksAP/
+│   ├── DucksAP.csproj
+│   ├── Mod.cs                  # MelonMod entry, MelonPreferences, ApClient lifecycle
+│   ├── UpgradePatches.cs       # single Harmony patch for all 5 Garage.Upgrade* (prefix gate + postfix check)
+│   ├── UpgradeProgressions.cs  # pure tier-ladder lookup (unit-tested)
+│   ├── UpgradePermission.cs    # pure gate logic: can the player buy the next tier? (unit-tested)
+│   ├── UpgradeLocationIds.cs   # mirrors the APWorld's location ID math (unit-tested)
+│   ├── ProgressiveItemIds.cs   # mirrors the APWorld's item ID math + reverse lookup (unit-tested)
+│   ├── Inventory.cs            # thread-safe count of received progressives, keyed by stat
+│   ├── LocationRouter.cs       # dispatches location events → ApClient
+│   └── ApClient.cs             # websocket-sharp + Newtonsoft, handshake + checks queue + inventory update
+├── DucksAP.Tests/
+│   ├── DucksAP.Tests.csproj
+│   ├── UpgradeProgressionsTests.cs
+│   ├── UpgradePermissionTests.cs
+│   ├── UpgradeLocationIdsTests.cs
+│   ├── ProgressiveItemIdsTests.cs
+│   └── InventoryTests.cs
+└── README.md
+```
+
+## User preferences (from memory)
+
+- Windows + PowerShell; prefers `py` launcher for Python.
+- Collaborative in-game RE workflow — does not want "should I stop?" prompts; drives when to end sessions themselves.
+- Prefers concise output, not restating what was just done.
+- Code quality bar: avoid code smells (no near-duplicates, no dead code, no magic constants without a named home), write xUnit tests for pure logic, keep Harmony patches thin and free of networking/parsing, keep this file + memory in sync with code changes in the same pass.

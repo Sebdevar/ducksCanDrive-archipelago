@@ -104,7 +104,7 @@ Single-player-only scoping is only ~21 locations (no upgrades) — too thin.
 - ✅ `Inventory` + `UpgradePermission` + Harmony `Prefix` gate — players cannot buy upgrade Tier N in-game until the server has delivered N-1 `Progressive <Stat>` items. Tier 1 remains free (sphere-1 by design). 51 xUnit tests green.
 - ✅ Gate verified in-game (2026-04-18): reconnect replayed prior items into Inventory; Speed/Acceleration click at 105/21 logged `[gate] refused ...` without mutating state; Offroad Tier 2 permitted because one Progressive Offroad was already in hand; Fill had placed a Progressive Speed on Offroad Tier 2 to unblock the Speed ladder later. End-to-end AP ↔ mod ↔ game loop is solid.
 - ✅ Root-caused the "car stats reset between sessions" observation: `Car.Start` explicitly resets stats on every City entry (see "City session lifecycle" above). Not a bug, a design choice.
-- ✅ `CarStartPatch` — Harmony postfix tops money up to $2500 on City entry (default is $100, can't afford one upgrade). Enough for 5 tier-1 checks per session.
+- ✅ `CarStartPatch` — Harmony postfix tops money up to $12,500 on City entry (enough for every tier in the seed; AP is the real gate so money becomes sugar) and refreshes the money UI text directly (the stock game only rewrites it on transactions).
 - ⏳ **Next:** make `StartingMoney` a per-slot AP option (send via `slot_data` from the APWorld, read on `Connected` in the mod). Then: Books (`Book.OnTriggerEnter`), Time-trials (`TimeTrialCar.FinishTimeTrial`).
 - ⏳ Then: Books (`Book.OnTriggerEnter`), Time-trials (`TimeTrialCar.FinishTimeTrial`), resync-on-connect from PlayerPrefs + `car.dcd`.
 - ⏳ Then: flesh out APWorld — add books + TT locations, options (goal tier, starting upgrades, etc.), and a setup_en.md tutorial.

@@ -104,7 +104,8 @@ Single-player-only scoping is only ~21 locations (no upgrades) — too thin.
 - ✅ `Inventory` + `UpgradePermission` + Harmony `Prefix` gate — players cannot buy upgrade Tier N in-game until the server has delivered N-1 `Progressive <Stat>` items. Tier 1 remains free (sphere-1 by design). 51 xUnit tests green.
 - ✅ Gate verified in-game (2026-04-18): reconnect replayed prior items into Inventory; Speed/Acceleration click at 105/21 logged `[gate] refused ...` without mutating state; Offroad Tier 2 permitted because one Progressive Offroad was already in hand; Fill had placed a Progressive Speed on Offroad Tier 2 to unblock the Speed ladder later. End-to-end AP ↔ mod ↔ game loop is solid.
 - ✅ Root-caused the "car stats reset between sessions" observation: `Car.Start` explicitly resets stats on every City entry (see "City session lifecycle" above). Not a bug, a design choice.
-- ✅ `CarStartPatch` — Harmony postfix, guarded by `PhotonView.IsMine`. On City entry: tops money up to $12,500 (AP is the real gate, money becomes sugar) with explicit UI text refresh, **applies AP-earned tiers directly to the car's stats** (so re-entering the city doesn't force the player to re-click through every tier they've already earned), and SaveCar's the result so time-trial scenes load the AP-derived stats.
+- ✅ `CarStartPatch` — Harmony postfix, guarded by `PhotonView.IsMine`. On City entry: tops money up to $12,500, refreshes the money UI text, and **respawns the car at the highest contiguous tier the player has already checked** (per-stat, sourced from the server's `checked_locations` in the Connected packet via `CheckedLocations`). Distinct from received-count / gate logic: that still uses `Inventory`. SaveCar'd so time-trial scenes load the respawned stats.
+- ⚠️ Known UI wart: auto-applied tiers don't colour the garage's tier squares (`speedUI[i].color = green`) because the stock game only does that inside `Garage.UpgradeX`. A single in-game click of the next tier still paints *that* square correctly. Fix is a `Garage.OnTriggerEnter` postfix that walks the 5 private `Image[]` fields — deferred until asked for.
 - ⏳ **Next:** make `StartingMoney` a per-slot AP option (send via `slot_data` from the APWorld, read on `Connected` in the mod). Then: Books (`Book.OnTriggerEnter`), Time-trials (`TimeTrialCar.FinishTimeTrial`).
 - ⏳ Then: Books (`Book.OnTriggerEnter`), Time-trials (`TimeTrialCar.FinishTimeTrial`), resync-on-connect from PlayerPrefs + `car.dcd`.
 - ⏳ Then: flesh out APWorld — add books + TT locations, options (goal tier, starting upgrades, etc.), and a setup_en.md tutorial.
@@ -126,7 +127,8 @@ ducks-archipelago/
 │   ├── DucksAP.csproj
 │   ├── Mod.cs                  # MelonMod entry, MelonPreferences, ApClient lifecycle
 │   ├── UpgradePatches.cs       # single Harmony patch for all 5 Garage.Upgrade* (prefix gate + postfix check)
-│   ├── CarStartPatch.cs        # tops up money on city entry (game default is $100)
+│   ├── CarStartPatch.cs        # tops up money + respawns the car at checked-tier stats on City entry
+│   ├── CheckedLocations.cs     # thread-safe set of server-confirmed checked IDs; MaxContiguousTier(stat)
 │   ├── UpgradeProgressions.cs  # pure tier-ladder lookup (unit-tested)
 │   ├── UpgradePermission.cs    # pure gate logic: can the player buy the next tier? (unit-tested)
 │   ├── UpgradeLocationIds.cs   # mirrors the APWorld's location ID math (unit-tested)

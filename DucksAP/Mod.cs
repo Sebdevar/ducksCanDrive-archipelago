@@ -19,6 +19,7 @@ public sealed class Mod : MelonMod
 
     private ApClient? _ap;
     private Inventory? _inventory;
+    private CheckedLocations? _checkedLocations;
 
     public override void OnInitializeMelon()
     {
@@ -31,10 +32,11 @@ public sealed class Mod : MelonMod
         _password = _prefs.CreateEntry("password", "", description: "Optional server password");
 
         _inventory = new Inventory();
-        _ap = new ApClient(_server.Value, _slot.Value, _password.Value, _inventory, LoggerInstance);
+        _checkedLocations = new CheckedLocations();
+        _ap = new ApClient(_server.Value, _slot.Value, _password.Value, _inventory, _checkedLocations, LoggerInstance);
         LocationRouter.Client = _ap;
         UpgradePatches.ReceivedCount = _inventory.Progressives;
-        CarStartPatch.ReceivedCount = _inventory.Progressives;
+        CarStartPatch.HighestCheckedTier = _checkedLocations.MaxContiguousTier;
         _ap.Start();
     }
 
@@ -42,9 +44,10 @@ public sealed class Mod : MelonMod
     {
         LocationRouter.Client = null;
         UpgradePatches.ReceivedCount = _ => int.MaxValue;
-        CarStartPatch.ReceivedCount = _ => 0;
+        CarStartPatch.HighestCheckedTier = _ => 0;
         _ap?.Stop();
         _ap = null;
         _inventory = null;
+        _checkedLocations = null;
     }
 }

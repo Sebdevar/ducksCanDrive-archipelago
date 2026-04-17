@@ -25,18 +25,21 @@ internal sealed class ApClient
     private readonly string _slot;
     private readonly string _password;
     private readonly Inventory _inventory;
+    private readonly CheckedLocations _checkedLocations;
     private readonly MelonLogger.Instance _log;
     private readonly ConcurrentQueue<long> _pendingChecks = new();
 
     private WebSocket? _ws;
     private bool _connected;
 
-    public ApClient(string url, string slot, string password, Inventory inventory, MelonLogger.Instance log)
+    public ApClient(string url, string slot, string password,
+        Inventory inventory, CheckedLocations checkedLocations, MelonLogger.Instance log)
     {
         _url = url;
         _slot = slot;
         _password = password;
         _inventory = inventory;
+        _checkedLocations = checkedLocations;
         _log = log;
     }
 
@@ -73,6 +76,7 @@ internal sealed class ApClient
     /// </summary>
     public void CheckLocation(long id)
     {
+        _checkedLocations.Add(id);
         _pendingChecks.Enqueue(id);
         if (_connected) FlushChecks();
     }
@@ -117,6 +121,7 @@ internal sealed class ApClient
                     break;
                 case "Connected":
                     _connected = true;
+                    SeedCheckedLocationsFrom(token);
                     FlushChecks();
                     break;
                 case "ReceivedItems":
@@ -154,6 +159,20 @@ internal sealed class ApClient
         };
         _ws?.Send(packet.ToString(Formatting.None));
         _log.Msg($"[ap] -> Connect (slot={_slot})");
+    }
+
+    private void SeedCheckedLocationsFrom(JToken connectedPacket)
+    {
+        var list = connectedPacket["checked_locations"] as JArray;
+        if (list is null) return;
+        var ids = new List<long>(list.Count);
+        foreach (var token in list)
+        {
+            var value = token.Value<long?>();
+            if (value.HasValue) ids.Add(value.Value);
+        }
+        _checkedLocations.AddRange(ids);
+        _log.Msg($"[ap] server reports {ids.Count} previously-checked locations for this slot.");
     }
 
     private void LogReceivedItems(JToken token)

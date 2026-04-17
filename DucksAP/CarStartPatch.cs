@@ -29,10 +29,13 @@ internal static class CarStartPatch
     public const int StartingMoney = 12500;
     private const int CityBuildIndex = 3;
 
-    /// <summary>Callback that returns how many `Progressive &lt;stat&gt;` items
-    /// we've received from the server. Default of 0 keeps offline dev runs
-    /// benign — unwired, nothing is applied.</summary>
-    public static Func<string, int> ReceivedCount { get; set; } = _ => 0;
+    /// <summary>Callback that returns the highest contiguous upgrade tier the
+    /// player has already checked in-game for the given stat (0..5). Drives
+    /// the stat-respawn logic so the player lands at exactly the tier they
+    /// already bought, not at the tier their inventory would permit — those
+    /// two numbers differ whenever Fill cross-places progressives.
+    /// Default of 0 keeps offline dev runs benign.</summary>
+    public static Func<string, int> HighestCheckedTier { get; set; } = _ => 0;
 
     private static void Postfix(Car __instance)
     {
@@ -62,11 +65,11 @@ internal static class CarStartPatch
         var avc = car.arcadeVehicleController;
         if (avc == null) return;
 
-        var speed = ReceivedCount("Speed");
-        var accel = ReceivedCount("Acceleration");
-        var offroad = ReceivedCount("Offroad");
-        var boost = ReceivedCount("Boost");
-        var handling = ReceivedCount("Handling");
+        var speed = HighestCheckedTier("Speed");
+        var accel = HighestCheckedTier("Acceleration");
+        var offroad = HighestCheckedTier("Offroad");
+        var boost = HighestCheckedTier("Boost");
+        var handling = HighestCheckedTier("Handling");
 
         avc.onRoadSpeed = UpgradeProgressions.ValueAtTier("Speed", speed);
         avc.accelaration = UpgradeProgressions.ValueAtTier("Acceleration", accel);
@@ -76,6 +79,6 @@ internal static class CarStartPatch
 
         SaveSystem.SaveCar(avc);
         Melon<Mod>.Logger.Msg(
-            $"[car] applied AP tiers: Speed={speed} Accel={accel} Offroad={offroad} Boost={boost} Handling={handling}");
+            $"[car] respawned at checked tiers: Speed={speed} Accel={accel} Offroad={offroad} Boost={boost} Handling={handling}");
     }
 }

@@ -96,7 +96,9 @@ Single-player-only scoping is only ~21 locations (no upgrades) — too thin.
 - ✅ APWorld (`E:\JetBrainsProjects\Archipelago\worlds\duckscandrive\`) — 25 upgrade locations, 25 progressive items, goal = fully upgraded car. 12 pytest tests green. `required_client_version = (0, 5, 0)`.
 - ✅ Round-trip verified against live server (2026-04-18): buying an upgrade → `LocationChecks` → server `ReceivedItems` → logged client-side.
 - ✅ `Inventory` + `UpgradePermission` + Harmony `Prefix` gate — players cannot buy upgrade Tier N in-game until the server has delivered N-1 `Progressive <Stat>` items. Tier 1 remains free (sphere-1 by design). 51 xUnit tests green.
-- ⏳ **Next:** write a setup_en.md tutorial + apply starting money/stats on `Car.Start` so AP-provided progressives can unlock tiers deterministically even on a fresh save.
+- ✅ Gate verified in-game (2026-04-18): reconnect replayed prior items into Inventory; Speed/Acceleration click at 105/21 logged `[gate] refused ...` without mutating state; Offroad Tier 2 permitted because one Progressive Offroad was already in hand; Fill had placed a Progressive Speed on Offroad Tier 2 to unblock the Speed ladder later. End-to-end AP ↔ mod ↔ game loop is solid.
+- ⚠️ Observed side-point: car stats appeared reset between sessions (Speed back at 100 on reconnect despite a prior buy). Could be save-on-exit timing in the City scene, a Photon disconnect side effect, or `car.dcd` not yet persisting in offline mode. Worth a short dedicated look before the next resync-on-connect pass.
+- ⏳ **Next:** write a setup_en.md tutorial + apply starting money/stats on `Car.Start` so AP-provided progressives can unlock tiers deterministically even on a fresh save; then investigate the car-stats-reset.
 - ⏳ Then: Books (`Book.OnTriggerEnter`), Time-trials (`TimeTrialCar.FinishTimeTrial`), resync-on-connect from PlayerPrefs + `car.dcd`.
 - ⏳ Then: flesh out APWorld — add books + TT locations, options (goal tier, starting upgrades, etc.), and a setup_en.md tutorial.
 

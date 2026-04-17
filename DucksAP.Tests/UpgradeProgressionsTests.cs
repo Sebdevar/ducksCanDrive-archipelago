@@ -39,4 +39,31 @@ public class UpgradeProgressionsTests
         foreach (var kv in UpgradeProgressions.Tiers)
             Assert.Equal(UpgradeProgressions.MaxTier + 1, kv.Value.Count);
     }
+
+    [Theory]
+    [InlineData("Speed",        0, 100f)]
+    [InlineData("Speed",        1, 105f)]
+    [InlineData("Speed",        5, 125f)]
+    [InlineData("Acceleration", 3, 23f)]
+    [InlineData("Offroad",      2, 0.7f)]
+    [InlineData("Boost",        4, 60f)]
+    [InlineData("Handling",     5, 6.25f)]
+    public void ValueAtTier_returns_ladder_value(string stat, int tier, float expected)
+    {
+        Assert.Equal(expected, UpgradeProgressions.ValueAtTier(stat, tier));
+    }
+
+    [Theory]
+    [InlineData("Speed", -1, 100f)]
+    [InlineData("Speed", 99, 125f)]
+    public void ValueAtTier_clamps_out_of_range_tier(string stat, int tier, float expected)
+    {
+        Assert.Equal(expected, UpgradeProgressions.ValueAtTier(stat, tier));
+    }
+
+    [Fact]
+    public void ValueAtTier_throws_for_unknown_stat()
+    {
+        Assert.Throws<System.ArgumentException>(() => UpgradeProgressions.ValueAtTier("Rocket", 1));
+    }
 }

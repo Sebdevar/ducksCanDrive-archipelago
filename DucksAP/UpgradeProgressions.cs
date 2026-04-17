@@ -22,6 +22,20 @@ internal static class UpgradeProgressions
         };
 
     /// <summary>
+    /// Returns the game's stat value at the given tier index (0 = baseline,
+    /// <see cref="MaxTier"/> = fully upgraded). Values outside [0, MaxTier] are
+    /// clamped — callers pass raw AP progressive counts that may exceed the
+    /// ladder in degenerate seeds.
+    /// </summary>
+    public static float ValueAtTier(string stat, int tier)
+    {
+        if (!Tiers.TryGetValue(stat, out var ladder))
+            throw new System.ArgumentException($"Unknown upgrade stat '{stat}'", nameof(stat));
+        var clamped = tier < 0 ? 0 : (tier > MaxTier ? MaxTier : tier);
+        return ladder[clamped];
+    }
+
+    /// <summary>
     /// Returns the tier index (1..<see cref="MaxTier"/>) that was just reached by a single
     /// Garage upgrade, or <c>null</c> if the change does not correspond to a clean
     /// single-step advance (money-gated no-op, already maxed, off-grid value, etc.).

@@ -1,36 +1,81 @@
+using System;
 using HarmonyLib;
 using MelonLoader;
+using Photon.Pun;
 using UnityEngine.SceneManagement;
 
 namespace DucksAP;
 
 /// <summary>
-/// `Car.Start` in the stock game resets all five upgrade stats to their
-/// defaults on every City entry (buildIndex == 3) and leaves <c>money</c> at
-/// the field initializer value of 100 — far short of the $500 per upgrade.
+/// Re-shapes the City-scene spawn for the local player:
 ///
-/// The AP tier-gate (in <see cref="UpgradePatches"/>) handles progression,
-/// so in-game money becomes sugar: we top it up to enough for every tier in
-/// the seed and also refresh the money UI text, which the stock game only
-/// rewrites on transactions and would otherwise display its prefab default
-/// until the player's first successful purchase.
+/// * The stock <c>Car.Start</c> resets all five upgrade stats to defaults on
+///   every City entry and leaves <c>money</c> at the field initializer 100.
+///   AP is the real progression gate, so we top money up to enough for every
+///   tier in the seed and re-apply AP-earned tiers to the car. Without the
+///   re-apply, players had to manually re-buy every tier they'd already
+///   earned each time they re-entered the city — tedious and spammed no-op
+///   location checks at the server.
+/// * We also refresh the money UI text directly because the stock game only
+///   rewrites it inside UpgradeFee / PayDay, so the new balance would
+///   otherwise stay hidden until the player's first transaction.
+/// * <see cref="SaveSystem.SaveCar"/> is called at the end so subsequent
+///   time-trial scenes load the AP-derived stats instead of the stock
+///   game's saved defaults.
 /// </summary>
 [HarmonyPatch(typeof(Car), "Start")]
 internal static class CarStartPatch
 {
-    // 25 tiers × $500 = $12,500. Enough to buy everything AP could unlock in a
-    // single city session, so the game's own money-gate never blocks an AP-
-    // permitted upgrade. Will move behind a per-slot AP option in a later pass.
     public const int StartingMoney = 12500;
     private const int CityBuildIndex = 3;
 
+    /// <summary>Callback that returns how many `Progressive &lt;stat&gt;` items
+    /// we've received from the server. Default of 0 keeps offline dev runs
+    /// benign — unwired, nothing is applied.</summary>
+    public static Func<string, int> ReceivedCount { get; set; } = _ => 0;
+
     private static void Postfix(Car __instance)
     {
+        // Car.Start destroys the Rigidbody on remote players' cars and returns
+        // early. Our postfix still runs; guard via PhotonView so we don't
+        // overwrite a remote player's perceived stats with ours.
+        var pv = __instance.GetComponent<PhotonView>();
+        if (pv != null && !pv.IsMine) return;
+
         if (SceneManager.GetActiveScene().buildIndex != CityBuildIndex) return;
-        if (__instance.money >= StartingMoney) return;
-        __instance.money = StartingMoney;
-        if (__instance.moneyText != null)
-            __instance.moneyText.text = "$" + __instance.money.ToString("0");
+
+        TopUpMoney(__instance);
+        ApplyApTiers(__instance);
+    }
+
+    private static void TopUpMoney(Car car)
+    {
+        if (car.money >= StartingMoney) return;
+        car.money = StartingMoney;
+        if (car.moneyText != null)
+            car.moneyText.text = "$" + car.money.ToString("0");
         Melon<Mod>.Logger.Msg($"[car] city session: money topped up to ${StartingMoney}");
+    }
+
+    private static void ApplyApTiers(Car car)
+    {
+        var avc = car.arcadeVehicleController;
+        if (avc == null) return;
+
+        var speed = ReceivedCount("Speed");
+        var accel = ReceivedCount("Acceleration");
+        var offroad = ReceivedCount("Offroad");
+        var boost = ReceivedCount("Boost");
+        var handling = ReceivedCount("Handling");
+
+        avc.onRoadSpeed = UpgradeProgressions.ValueAtTier("Speed", speed);
+        avc.accelaration = UpgradeProgressions.ValueAtTier("Acceleration", accel);
+        avc.offRoadMultiplier = UpgradeProgressions.ValueAtTier("Offroad", offroad);
+        avc.boostForce = UpgradeProgressions.ValueAtTier("Boost", boost);
+        avc.turn = UpgradeProgressions.ValueAtTier("Handling", handling);
+
+        SaveSystem.SaveCar(avc);
+        Melon<Mod>.Logger.Msg(
+            $"[car] applied AP tiers: Speed={speed} Accel={accel} Offroad={offroad} Boost={boost} Handling={handling}");
     }
 }

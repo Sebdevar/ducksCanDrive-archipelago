@@ -34,6 +34,7 @@ public sealed class Mod : MelonMod
         _ap = new ApClient(_server.Value, _slot.Value, _password.Value, _inventory, LoggerInstance);
         LocationRouter.Client = _ap;
         UpgradePatches.ReceivedCount = _inventory.Progressives;
+        CarStartPatch.ReceivedCount = _inventory.Progressives;
         _ap.Start();
     }
 
@@ -41,6 +42,7 @@ public sealed class Mod : MelonMod
     {
         LocationRouter.Client = null;
         UpgradePatches.ReceivedCount = _ => int.MaxValue;
+        CarStartPatch.ReceivedCount = _ => 0;
         _ap?.Stop();
         _ap = null;
         _inventory = null;

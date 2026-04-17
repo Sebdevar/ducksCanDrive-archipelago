@@ -34,6 +34,10 @@
       <HintPath>$(GameManagedDir)\websocket-sharp.dll</HintPath>
       <Private>false</Private>
     </Reference>
+    <Reference Include="PhotonUnityNetworking">
+      <HintPath>$(GameManagedDir)\PhotonUnityNetworking.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
 
     <!-- Unity bits we touch -->
     <Reference Include="UnityEngine">

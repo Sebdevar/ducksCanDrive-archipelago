@@ -45,6 +45,12 @@ Scene names (all fully offline, no Photon):
 - `Bill Beach Offline` (par < 90s)
 - `Banana Offline` (secret, no par — just finish)
 
+### City session lifecycle — `Car.Start` (important gotcha)
+
+Every time the car loads into scene buildIndex **3 (City)**, `Car.Start` resets **all 5 upgrade stats to their defaults** and writes them to `car.dcd`. So upgrades only persist *within* a city session and carry into time-trial scenes that load on top, but a new city entry wipes them. Money is a plain field with initializer `= 100`, never persisted. A fresh city entry therefore starts the player at 100/20/0.5/50/5 with $100 — not enough to check a single tier-1 location without grinding deliveries first.
+
+Confirmed 2026-04-18 by reading `Car.Start` in decompile + matching `car.dcd` bytes after a session.
+
 ### Books — `Book.cs` / `BookManager.cs`
 8 collectibles. GameObjects named `Book1`..`Book8`. `Book.OnTriggerEnter` sets `PlayerPrefs.SetInt(gameObject.name, 1)`. Finding all 8 unlocks all primary car colors + `ACH_BOOKS`.
 
@@ -97,8 +103,9 @@ Single-player-only scoping is only ~21 locations (no upgrades) — too thin.
 - ✅ Round-trip verified against live server (2026-04-18): buying an upgrade → `LocationChecks` → server `ReceivedItems` → logged client-side.
 - ✅ `Inventory` + `UpgradePermission` + Harmony `Prefix` gate — players cannot buy upgrade Tier N in-game until the server has delivered N-1 `Progressive <Stat>` items. Tier 1 remains free (sphere-1 by design). 51 xUnit tests green.
 - ✅ Gate verified in-game (2026-04-18): reconnect replayed prior items into Inventory; Speed/Acceleration click at 105/21 logged `[gate] refused ...` without mutating state; Offroad Tier 2 permitted because one Progressive Offroad was already in hand; Fill had placed a Progressive Speed on Offroad Tier 2 to unblock the Speed ladder later. End-to-end AP ↔ mod ↔ game loop is solid.
-- ⚠️ Observed side-point: car stats appeared reset between sessions (Speed back at 100 on reconnect despite a prior buy). Could be save-on-exit timing in the City scene, a Photon disconnect side effect, or `car.dcd` not yet persisting in offline mode. Worth a short dedicated look before the next resync-on-connect pass.
-- ⏳ **Next:** write a setup_en.md tutorial + apply starting money/stats on `Car.Start` so AP-provided progressives can unlock tiers deterministically even on a fresh save; then investigate the car-stats-reset.
+- ✅ Root-caused the "car stats reset between sessions" observation: `Car.Start` explicitly resets stats on every City entry (see "City session lifecycle" above). Not a bug, a design choice.
+- ✅ `CarStartPatch` — Harmony postfix tops money up to $2500 on City entry (default is $100, can't afford one upgrade). Enough for 5 tier-1 checks per session.
+- ⏳ **Next:** make `StartingMoney` a per-slot AP option (send via `slot_data` from the APWorld, read on `Connected` in the mod). Then: Books (`Book.OnTriggerEnter`), Time-trials (`TimeTrialCar.FinishTimeTrial`).
 - ⏳ Then: Books (`Book.OnTriggerEnter`), Time-trials (`TimeTrialCar.FinishTimeTrial`), resync-on-connect from PlayerPrefs + `car.dcd`.
 - ⏳ Then: flesh out APWorld — add books + TT locations, options (goal tier, starting upgrades, etc.), and a setup_en.md tutorial.
 
@@ -119,6 +126,7 @@ ducks-archipelago/
 │   ├── DucksAP.csproj
 │   ├── Mod.cs                  # MelonMod entry, MelonPreferences, ApClient lifecycle
 │   ├── UpgradePatches.cs       # single Harmony patch for all 5 Garage.Upgrade* (prefix gate + postfix check)
+│   ├── CarStartPatch.cs        # tops up money on city entry (game default is $100)
 │   ├── UpgradeProgressions.cs  # pure tier-ladder lookup (unit-tested)
 │   ├── UpgradePermission.cs    # pure gate logic: can the player buy the next tier? (unit-tested)
 │   ├── UpgradeLocationIds.cs   # mirrors the APWorld's location ID math (unit-tested)

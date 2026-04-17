@@ -109,6 +109,7 @@ Single-player-only scoping is only ~21 locations (no upgrades) — too thin.
 - ✅ Gate refusal messages now distinguish "already fully upgraded" from "awaiting Progressive X" (off-grid / unknown-stat cases too), driven by a new `UpgradeRefusal` enum + `UpgradePermission.CheckRefusal`.
 - ✅ Seed-complete signal: `ApClient.MaybeSendGoal` sends `StatusUpdate { status: 30 (CLIENT_GOAL) }` once `Inventory.AllUpgradesReceived` flips true, and only once per session. That's the AP-level "I beat my game" notification.
 - 🎉 **Solo-seed MVP complete (2026-04-18):** full AP loop — Connect → LocationChecks → ReceivedItems → in-game gate → car respawn at checked tiers → CLIENT_GOAL — verified end-to-end against a live server. Upgrade content pool (25 locations) fully exercised. Books, time-trials, and per-slot options are the next content/quality-of-life expansions.
+- ✅ Books content (8 locations): `Book.OnTriggerEnter` Harmony postfix parses `gameObject.name` (Book1..Book8) and routes to `LocationRouter.OnBookFound`. APWorld extended with `Book 1`..`Book 8` locations + 8 `Rubber Duck` filler items (33 pool total). ID sub-range `0xDCD200..0xDCD208` for book locations; `0xDCD010` for the Rubber Duck filler.
 - ⏳ **Next:** make `StartingMoney` a per-slot AP option (send via `slot_data` from the APWorld, read on `Connected` in the mod). Then: Books (`Book.OnTriggerEnter`), Time-trials (`TimeTrialCar.FinishTimeTrial`).
 - ⏳ Then: Books (`Book.OnTriggerEnter`), Time-trials (`TimeTrialCar.FinishTimeTrial`), resync-on-connect from PlayerPrefs + `car.dcd`.
 - ⏳ Then: flesh out APWorld — add books + TT locations, options (goal tier, starting upgrades, etc.), and a setup_en.md tutorial.
@@ -132,6 +133,8 @@ ducks-archipelago/
 │   ├── UpgradePatches.cs       # single Harmony patch for all 5 Garage.Upgrade* (prefix gate + postfix check)
 │   ├── CarStartPatch.cs        # tops up money + respawns the car at checked-tier stats on City entry
 │   ├── CheckedLocations.cs     # thread-safe set of server-confirmed checked IDs; MaxContiguousTier(stat)
+│   ├── BookPatch.cs            # Book.OnTriggerEnter → LocationRouter.OnBookFound
+│   ├── BookLocationIds.cs      # book-number → AP location id (unit-tested)
 │   ├── UpgradeProgressions.cs  # pure tier-ladder lookup (unit-tested)
 │   ├── UpgradePermission.cs    # pure gate logic: can the player buy the next tier? (unit-tested)
 │   ├── UpgradeLocationIds.cs   # mirrors the APWorld's location ID math (unit-tested)

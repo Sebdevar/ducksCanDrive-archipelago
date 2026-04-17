@@ -17,4 +17,11 @@ internal static class LocationRouter
         Melon<Mod>.Logger.Msg($"[location] Upgrade {stat} tier {tier} (id={id})");
         Client?.CheckLocation(id);
     }
+
+    public static void OnBookFound(int bookNumber)
+    {
+        var id = BookLocationIds.For(bookNumber);
+        Melon<Mod>.Logger.Msg($"[location] Book {bookNumber} (id={id})");
+        Client?.CheckLocation(id);
+    }
 }

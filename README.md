@@ -10,7 +10,7 @@ Feature-complete for solo and multi play:
   `TimeTrialCar.FinishTimeTrial`, `Car.Start`, `Car.UpgradeFee`,
   `Garage.OnTriggerEnter`, and `TimeTrialMenu.Load*`.
 - Strict upgrade gate (N progressives = N tiers buyable).
-- Per-seed lifetime money pool stored in `PlayerPrefs`.
+- Single money budget per seed, set by the `starting_money` option, shared across every city entry and persistent between sessions.
 - Per-track unlock gating with greyed-out menu buttons in Track Select.
 - On-screen overlay for AP events (connect, item received, goal).
 - Auto-reconnect with exponential backoff and `ReceivedItems` dedup so

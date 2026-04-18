@@ -24,4 +24,18 @@ internal static class LocationRouter
         Melon<Mod>.Logger.Msg($"[location] Book {bookNumber} (id={id})");
         Client?.CheckLocation(id);
     }
+
+    public static void OnTimeTrialFinish(string trackDisplay, int trackIndex)
+    {
+        var id = TimeTrialLocationIds.FinishIdFor(trackIndex);
+        Melon<Mod>.Logger.Msg($"[location] Finish {trackDisplay} (id={id})");
+        Client?.CheckLocation(id);
+    }
+
+    public static void OnTimeTrialPar(string trackDisplay, int trackIndex)
+    {
+        var id = TimeTrialLocationIds.ParIdFor(trackIndex);
+        Melon<Mod>.Logger.Msg($"[location] Beat par on {trackDisplay} (id={id})");
+        Client?.CheckLocation(id);
+    }
 }

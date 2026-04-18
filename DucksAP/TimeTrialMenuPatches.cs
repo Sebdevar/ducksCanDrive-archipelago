@@ -21,7 +21,11 @@ internal static class TimeTrialMenuPatches
     /// the menu fully open when offline or before the handshake completes.</summary>
     public static Func<string, bool> IsTrackUnlocked { get; set; } = _ => true;
 
-    private static readonly Dictionary<string, string> MethodToScene = new()
+    /// <summary>Maps each <c>TimeTrialMenu.Load*</c> method name to the Unity
+    /// scene it loads. Also consumed by <see cref="TimeTrialMenuButtonDisabler"/>
+    /// to match menu buttons to their target scene via persistent onClick
+    /// listeners.</summary>
+    internal static readonly Dictionary<string, string> MethodToScene = new()
     {
         ["LoadDuckCircuit"]   = "Duck Circuit Offline",
         ["LoadLakeLoop"]      = "Lake Loop Offline",

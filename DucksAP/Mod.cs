@@ -41,6 +41,12 @@ public sealed class Mod : MelonMod
         _ap.Start();
     }
 
+    public override void OnSceneWasLoaded(int buildIndex, string sceneName)
+    {
+        if (sceneName == TimeTrialMenuButtonDisabler.TrackSelectSceneName)
+            TimeTrialMenuButtonDisabler.Apply();
+    }
+
     public override void OnDeinitializeMelon()
     {
         LocationRouter.Client = null;

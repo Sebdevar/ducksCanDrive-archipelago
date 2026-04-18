@@ -143,6 +143,7 @@ ducks-archipelago/
 │   ├── TimeTrialPatch.cs       # TimeTrialCar.FinishTimeTrial → finish + par checks
 │   ├── TimeTrialLocationIds.cs # track scene name ↔ display ↔ par; finish/par id math
 │   ├── TimeTrialMenuPatches.cs # TimeTrialMenu.Load* prefix gate on per-track unlocks
+│   ├── TimeTrialMenuButtonDisabler.cs # visual gate — greys out locked tracks in the menu
 │   ├── TrackUnlockItemIds.cs   # per-track unlock item ids + reverse lookup (unit-tested)
 │   ├── FillerItemIds.cs        # Rubber Duck name lookup for the received-items log
 │   ├── GarageEnterPatch.cs     # repaints the garage's per-stat tier squares on entry

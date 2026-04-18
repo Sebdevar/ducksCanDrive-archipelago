@@ -1,83 +1,49 @@
 # DucksAP — MelonLoader client for Archipelago
 
 Client-side mod that bridges *Ducks Can Drive* (Steam app 2472840) to an
-Archipelago multiworld. Ships alongside the `duckscandrive` APWorld living
-in the sibling [Archipelago fork](../Archipelago/worlds/duckscandrive/).
+Archipelago multiworld. Upgrades, books, and time-trials all send their
+checks automatically once you're connected.
 
-Feature-complete for solo and multi play:
+## Install
 
-- Harmony patches on `Garage.Upgrade*`, `Book.OnTriggerEnter`,
-  `TimeTrialCar.FinishTimeTrial`, `Car.Start`, `Car.UpgradeFee`,
-  `Garage.OnTriggerEnter`, and `TimeTrialMenu.Load*`.
-- Strict upgrade gate (N progressives = N tiers buyable).
-- Single money budget per seed, set by the `starting_money` option, shared across every city entry and persistent between sessions.
-- Per-track unlock gating with greyed-out menu buttons in Track Select.
-- On-screen overlay for AP events (connect, item received, goal).
-- Auto-reconnect with exponential backoff and `ReceivedItems` dedup so
-  mid-session server hiccups don't require a game relaunch.
+1. Install **MelonLoader**: download the latest `MelonLoader.x64.zip` from the [MelonLoader releases page](https://github.com/LavaGang/MelonLoader/releases) and extract it into the game folder. (You can find the folder via Steam → right-click the game → *Manage* → *Browse local files*.)
+2. Launch *Ducks Can Drive* once, then close it — this lets MelonLoader create its `Mods\`, `Plugins\`, and `UserData\` subfolders.
+3. Drop `DucksAP.dll` into the new `Mods\` folder.
+4. Launch the game once more and close it — the mod writes a default `UserData\DucksAP.cfg` on first run.
 
-## Prereqs
+## Connect
 
-- *Ducks Can Drive* installed. To find the install folder: in Steam, right-click the game → *Manage* → *Browse local files*.
-- .NET SDK 8.x on PATH (`dotnet build` / `dotnet test`). JetBrains Rider works too.
-- MelonLoader installed into the game folder (instructions below)
-
-## Install MelonLoader into the game
-
-1. Download **MelonLoader x64** from <https://melonwiki.xyz/> or <https://github.com/LavaGang/MelonLoader/releases> (pick the latest `MelonLoader.x64.zip`).
-2. Extract the zip **into the game folder** (the one containing `Ducks Can Drive.exe`) so a `MelonLoader\` folder sits next to the executable.
-3. Launch the game once — MelonLoader bootstraps itself and creates `Mods\`, `Plugins\`, and `UserData\` folders.
-
-> Point the build at your install by setting the `DUCKS_DIR` environment variable (or editing `Directory.Build.props` locally).
-
-## Build & test
-
-```bash
-dotnet build DucksAP.sln          # compiles + deploys DucksAP.dll to <game>\Mods
-dotnet test DucksAP.sln           # runs xUnit tests against pure-logic surface
-dotnet build -p:CopyToMods=false  # skip the auto-deploy step
-```
-
-## Configure
-
-First launch creates `<game>\UserData\DucksAP.cfg`. Edit it to point at your server:
+Edit `UserData\DucksAP.cfg`:
 
 ```toml
 [DucksAP]
-server = "ws://localhost:38281"
-slot   = "Sebdevar"
+server   = "ws://localhost:38281"
+slot     = "YourSlotName"
 password = ""
 ```
 
-Leave `server` blank to skip the WebSocket connect (useful while developing patches offline).
+Launch the game. A *Connected to Archipelago* message appears top-left; from that point on every in-game action feeds the multiworld — buy an upgrade (once AP has delivered the matching progressive), grab a book, finish a time-trial, and the relevant location check fires.
 
-## Verify
+See the [APWorld's setup guide](../Archipelago/worlds/duckscandrive/docs/setup_en.md) for a walkthrough of the game's systems and per-slot options (`starting_money`, `include_banana`, `include_par_times`).
 
-1. Run the game.
-2. Tab to the MelonLoader console window (opens alongside the game), or watch the top-left of the game screen for the AP event overlay.
-3. Expected on a fresh connect:
-   ```
-   [DucksAP] [ap] connected to ws://localhost:38281
-   [DucksAP] [ap] seed_name = ...
-   [DucksAP] [ap] <- Connected
-   [DucksAP] [ap] slot_data: starting_money = $12500
-   ```
-4. Drive into the city, enter the garage trigger. Expected:
-   ```
-   [DucksAP] [car] city session: money set to $12500 ...
-   [DucksAP] [car] respawned at checked tiers: Speed=0 Accel=0 ...
-   [DucksAP] [menu] refreshed Track Select button states
-   ```
-5. Buy an upgrade you have the progressive for — expected `[location] Upgrade ... tier N`, `LocationChecks (1)`, and a `Received ...` overlay line.
+## Build from source (optional)
 
-Locked upgrades log `[gate] refused ... : awaiting Progressive ... from Archipelago`. Locked tracks appear greyed out in the Track Select menu.
+Only needed if you want to hack on the mod — a prebuilt `DucksAP.dll` is the easier path for most players. Requires the **.NET SDK 8.x** on PATH.
+
+```bash
+dotnet build DucksAP.sln          # compiles + deploys to <game>\Mods
+dotnet test DucksAP.sln           # runs xUnit tests on the pure-logic surface
+dotnet build -p:CopyToMods=false  # skip the auto-deploy step
+```
+
+The build's deploy target is `$(DucksDir)\Mods`. If your game isn't at the placeholder path in `Directory.Build.props`, override it via the `DUCKS_DIR` environment variable or edit that file locally.
 
 ## Layout
 
 ```
 ducks-archipelago/
 ├── DucksAP.sln
-├── Directory.Build.props           # DucksDir / GameManagedDir / MelonDir
+├── Directory.Build.props
 ├── DucksAP/
 │   ├── DucksAP.csproj
 │   ├── Mod.cs                      # MelonMod entry + OnGUI overlay + lifecycle
@@ -109,22 +75,6 @@ ducks-archipelago/
 │   ├── TrackUnlockItemIds.cs       # track-unlock item id math
 │   └── FillerItemIds.cs            # Rubber Duck name lookup
 ├── DucksAP.Tests/
-│   ├── DucksAP.Tests.csproj
-│   ├── UpgradeProgressionsTests.cs
-│   ├── UpgradePermissionTests.cs
-│   ├── UpgradeLocationIdsTests.cs
-│   ├── ProgressiveItemIdsTests.cs
-│   ├── InventoryTests.cs
-│   ├── BookLocationIdsTests.cs
-│   ├── TimeTrialLocationIdsTests.cs
-│   ├── TrackUnlockItemIdsTests.cs
-│   ├── FillerItemIdsTests.cs
-│   ├── GarageUiTests.cs
-│   ├── CheckedLocationsTests.cs
-│   ├── SlotSettingsTests.cs
-│   ├── MoneyBudgetTests.cs
-│   ├── MessageLogTests.cs
-│   ├── ReconnectBackoffTests.cs
-│   └── ReceivedItemsDedupTests.cs
+│   └── ... (16 xUnit classes covering the pure-logic surface)
 └── README.md
 ```

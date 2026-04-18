@@ -26,7 +26,14 @@ namespace DucksAP;
 [HarmonyPatch(typeof(Car), "Start")]
 internal static class CarStartPatch
 {
-    public const int StartingMoney = 12500;
+    /// <summary>
+    /// Money the car spawns with on every City entry. Seeded from
+    /// <see cref="SlotSettings.DefaultStartingMoney"/> and overwritten by the
+    /// server's <c>slot_data.starting_money</c> when <see cref="ApClient"/>
+    /// processes the Connected packet.
+    /// </summary>
+    public static int StartingMoney { get; set; } = SlotSettings.DefaultStartingMoney;
+
     private const int CityBuildIndex = 3;
 
     /// <summary>Callback that returns the highest contiguous upgrade tier the

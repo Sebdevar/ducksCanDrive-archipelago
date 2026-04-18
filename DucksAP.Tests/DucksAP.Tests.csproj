@@ -21,4 +21,14 @@
     <ProjectReference Include="..\DucksAP\DucksAP.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Used by tests that parse slot_data JObjects. Pulled from MelonLoader's
+         own bundled copy; Private=true copies it next to the test dll so the
+         runner resolves it at discovery time. -->
+    <Reference Include="Newtonsoft.Json">
+      <HintPath>$(MelonDir)\Newtonsoft.Json.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+  </ItemGroup>
+
 </Project>

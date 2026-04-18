@@ -126,6 +126,7 @@ internal sealed class ApClient
                 case "Connected":
                     _connected = true;
                     SeedCheckedLocationsFrom(token);
+                    ApplySlotData(token["slot_data"] as JObject);
                     FlushChecks();
                     break;
                 case "ReceivedItems":
@@ -163,6 +164,17 @@ internal sealed class ApClient
         };
         _ws?.Send(packet.ToString(Formatting.None));
         _log.Msg($"[ap] -> Connect (slot={_slot})");
+    }
+
+    private void ApplySlotData(JObject? slotData)
+    {
+        if (slotData is null) return;
+        var startingMoney = SlotSettings.ReadStartingMoney(slotData, CarStartPatch.StartingMoney);
+        if (startingMoney != CarStartPatch.StartingMoney)
+        {
+            CarStartPatch.StartingMoney = startingMoney;
+            _log.Msg($"[ap] slot_data: starting_money = ${startingMoney}");
+        }
     }
 
     private void SeedCheckedLocationsFrom(JToken connectedPacket)

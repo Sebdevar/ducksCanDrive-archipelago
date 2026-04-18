@@ -145,6 +145,8 @@ ducks-archipelago/
 │   ├── TimeTrialMenuPatches.cs # TimeTrialMenu.Load* prefix gate on per-track unlocks
 │   ├── TimeTrialMenuButtonDisabler.cs # visual gate — greys out locked tracks in the menu
 │   ├── MessageLog.cs           # transient on-screen AP event log (unit-tested)
+│   ├── ReceivedItemsDedup.cs   # pure batch-index dedup for server item replays (unit-tested)
+│   ├── ReconnectBackoff.cs     # exponential backoff schedule 1s → 30s cap (unit-tested)
 │   ├── TrackUnlockItemIds.cs   # per-track unlock item ids + reverse lookup (unit-tested)
 │   ├── FillerItemIds.cs        # Rubber Duck name lookup for the received-items log
 │   ├── GarageEnterPatch.cs     # repaints the garage's per-stat tier squares on entry

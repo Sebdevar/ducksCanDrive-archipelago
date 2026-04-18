@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using MelonLoader;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
@@ -32,6 +33,10 @@ internal sealed class ApClient
     private WebSocket? _ws;
     private bool _connected;
     private bool _goalSent;
+    private bool _shouldReconnect;
+    private int _reconnectDelayMs;
+    private int _receivedItemsCount;
+    private readonly object _connectLock = new();
 
     private const int StatusClientGoal = 30;
 
@@ -53,30 +58,61 @@ internal sealed class ApClient
             _log.Msg("[ap] no server URL configured; skipping connect. Set it in UserData/DucksAP.cfg.");
             return;
         }
-
-        _ws = new WebSocket(_url);
-        _ws.OnOpen += (_, _) =>
-        {
-            _log.Msg($"[ap] connected to {_url}");
-            MessageLog.Post("Connected to Archipelago");
-        };
-        _ws.OnClose += (_, e) =>
-        {
-            _connected = false;
-            _log.Msg($"[ap] disconnected: {e.Code} {e.Reason}");
-            MessageLog.Post($"Disconnected from Archipelago ({e.Code})");
-        };
-        _ws.OnError += (_, e) => _log.Error($"[ap] socket error: {e.Message}");
-        _ws.OnMessage += (_, e) => HandleMessage(e.Data);
-        _ws.ConnectAsync();
+        _shouldReconnect = true;
+        _reconnectDelayMs = 0;
+        OpenSocket();
     }
 
     public void Stop()
     {
-        _ws?.Close();
-        _ws = null;
+        _shouldReconnect = false;
+        lock (_connectLock)
+        {
+            _ws?.Close();
+            _ws = null;
+        }
         _connected = false;
         _goalSent = false;
+        _receivedItemsCount = 0;
+    }
+
+    private void OpenSocket()
+    {
+        lock (_connectLock)
+        {
+            if (!_shouldReconnect) return;
+
+            _ws?.Close();
+            _ws = new WebSocket(_url);
+            _ws.OnOpen += (_, _) =>
+            {
+                _log.Msg($"[ap] connected to {_url}");
+                MessageLog.Post("Connected to Archipelago");
+                _reconnectDelayMs = 0;
+            };
+            _ws.OnClose += (_, e) =>
+            {
+                _connected = false;
+                _log.Msg($"[ap] disconnected: {e.Code} {e.Reason}");
+                MessageLog.Post($"Disconnected from Archipelago ({e.Code})");
+                ScheduleReconnect();
+            };
+            _ws.OnError += (_, e) => _log.Error($"[ap] socket error: {e.Message}");
+            _ws.OnMessage += (_, e) => HandleMessage(e.Data);
+            _ws.ConnectAsync();
+        }
+    }
+
+    private void ScheduleReconnect()
+    {
+        if (!_shouldReconnect) return;
+        _reconnectDelayMs = ReconnectBackoff.Next(_reconnectDelayMs);
+        var delay = _reconnectDelayMs;
+        _log.Msg($"[ap] reconnecting in {delay / 1000.0:0.#}s...");
+        Task.Delay(delay).ContinueWith(_ =>
+        {
+            if (_shouldReconnect && !_connected) OpenSocket();
+        });
     }
 
     /// <summary>
@@ -206,8 +242,12 @@ internal sealed class ApClient
     {
         var items = token["items"] as JArray;
         if (items is null) return;
-        foreach (var item in items)
+        var batchStart = token["index"]?.Value<int>() ?? 0;
+        for (var i = 0; i < items.Count; i++)
         {
+            if (!ReceivedItemsDedup.IsNew(_receivedItemsCount, batchStart, i)) continue;
+
+            var item = items[i];
             var itemId = item["item"]?.Value<long>();
             if (itemId is null) continue;
             var fromLocation = item["location"]?.Value<long>();
@@ -217,6 +257,7 @@ internal sealed class ApClient
             _log.Msg($"[ap] item {label} from player={fromPlayer} location={fromLocation}");
             MessageLog.Post($"Received {label}");
         }
+        _receivedItemsCount = Math.Max(_receivedItemsCount, batchStart + items.Count);
         MaybeSendGoal();
     }
 

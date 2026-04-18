@@ -66,11 +66,18 @@ Confirmed 2026-04-18 by reading `Car.Start` in decompile + matching `car.dcd` by
 - `Book1`..`Book8` — int, presence = found
 - `Car Colour`, `Duck Skin`, `Duck Hat`, `SupporterCarChoice` — current equip
 
-## AP scoping (recommended mixed-mode)
+## AP scoping
 
-~46 locations: 7 TT finishes + 6 TT par-times + 8 books + 25 upgrade tiers. Upgrades require the multiplayer `City` scene, but the game supports private 1-player Photon rooms via `JoinOrCreatePrivateRoom`, so solo AP play is viable.
+Pool shape depends on the two APWorld toggles. Default (banana off, pars on) is **46 locations**:
 
-Single-player-only scoping is only ~21 locations (no upgrades) — too thin.
+| banana | pars | locations | items |
+|:------:|:----:|:---------:|:-----:|
+| off    | on   | 46        | 45    |
+| on     | on   | 47        | 46    |
+| off    | off  | 40        | 39    |
+| on     | off  | 41        | 40    |
+
+Breakdown: 25 upgrade tiers + 8 books + 6-or-7 TT finishes + 0-or-6 TT pars + 1 victory event. Upgrades require the multiplayer City scene, but the game supports private 1-player Photon rooms, so solo AP play works.
 
 ## BepInEx vs MelonLoader
 
@@ -101,7 +108,7 @@ Single-player-only scoping is only ~21 locations (no upgrades) — too thin.
 - ✅ `UpgradeLocationIds` / `ProgressiveItemIds` — C# mirror of the APWorld's ID math, unit-tested so drift between mod and APWorld fails loudly.
 - ✅ APWorld (`E:\JetBrainsProjects\Archipelago\worlds\duckscandrive\`) — 25 upgrade locations, 25 progressive items, goal = fully upgraded car. 12 pytest tests green. `required_client_version = (0, 5, 0)`.
 - ✅ Round-trip verified against live server (2026-04-18): buying an upgrade → `LocationChecks` → server `ReceivedItems` → logged client-side.
-- ✅ `Inventory` + `UpgradePermission` + Harmony `Prefix` gate — players cannot buy upgrade Tier N in-game until the server has delivered N-1 `Progressive <Stat>` items. Tier 1 remains free (sphere-1 by design). 51 xUnit tests green.
+- ✅ `Inventory` + `UpgradePermission` + Harmony `Prefix` gate — strict rule (as of 2026-04-18): receiving N `Progressive <Stat>` items permits exactly N tier purchases of that stat, no free tier 1. APWorld mirrors with `required = data.tier`.
 - ✅ Gate verified in-game (2026-04-18): reconnect replayed prior items into Inventory; Speed/Acceleration click at 105/21 logged `[gate] refused ...` without mutating state; Offroad Tier 2 permitted because one Progressive Offroad was already in hand; Fill had placed a Progressive Speed on Offroad Tier 2 to unblock the Speed ladder later. End-to-end AP ↔ mod ↔ game loop is solid.
 - ✅ Root-caused the "car stats reset between sessions" observation: `Car.Start` explicitly resets stats on every City entry (see "City session lifecycle" above). Not a bug, a design choice.
 - ✅ `CarStartPatch` — Harmony postfix, guarded by `PhotonView.IsMine`. On City entry: tops money up to $12,500, refreshes the money UI text, and **respawns the car at the highest contiguous tier the player has already checked** (per-stat, sourced from the server's `checked_locations` in the Connected packet via `CheckedLocations`). Distinct from received-count / gate logic: that still uses `Inventory`. SaveCar'd so time-trial scenes load the respawned stats.
@@ -115,9 +122,11 @@ Single-player-only scoping is only ~21 locations (no upgrades) — too thin.
 - ✅ `starting_money` per-slot AP option: APWorld `StartingMoney` Range option (default 12,500) → `fill_slot_data` → mod's `ApClient.ApplySlotData` parses via `SlotSettings.ReadStartingMoney` and assigns to `CarStartPatch.StartingMoney`. Mutable static replaces the former const; defaults match on both sides.
 - ✅ Per-seed money pool (replaces stock behaviour): `starting_money` is a lifetime budget shared across all City entries. `CarStartPatch` overwrites the prefab's stock $500 with `MoneyBudget.RemainingForEntry(starting_money, spent_so_far)`; `UpgradeFeePatch` posts every $500 spend to a `DucksAP_MoneySpent_<seed_name>` PlayerPrefs counter. Seed name comes from `RoomInfo.seed_name` via `SeedContext`. Deliveries still earn money in-session (stock `PayDay`) but don't persist — the AP option is the sole cross-session money source.
 - ✅ Strict upgrade rule: `UpgradePermission.CheckRefusal` now returns `NotEnoughProgressives` whenever `index >= progressivesReceived` — receiving N Progressive &lt;Stat&gt; items permits exactly N tier purchases. APWorld's `set_rules` matches (`required = data.tier`). Tier 1 is no longer free sphere-1; Fill seeds from the 21 book + time-trial locations.
-- ⏳ **Next:** make `StartingMoney` a per-slot AP option (send via `slot_data` from the APWorld, read on `Connected` in the mod). Then: Books (`Book.OnTriggerEnter`), Time-trials (`TimeTrialCar.FinishTimeTrial`).
-- ⏳ Then: Books (`Book.OnTriggerEnter`), Time-trials (`TimeTrialCar.FinishTimeTrial`), resync-on-connect from PlayerPrefs + `car.dcd`.
-- ⏳ Then: flesh out APWorld — add books + TT locations, options (goal tier, starting upgrades, etc.), and a setup_en.md tutorial.
+- ✅ On-screen AP event overlay (`MessageLog` + `Mod.OnGUI`): transient top-left log of connect / disconnect / item received / seed complete, max 6 lines, 8s each.
+- ✅ Auto-reconnect with exponential backoff (1s → 30s cap) and `ReceivedItems` batch-index dedup so replays on reconnect don't double-count into `Inventory`.
+- ✅ APWorld per-slot options: `StartingMoney` (Range, default 12,500), `IncludeBanana` (Toggle, default off — Banana is only reachable via the 10-min TT timeout in stock game), `IncludeParTimes` (Toggle, default on). All emitted via `fill_slot_data`.
+- ✅ `setup_en.md` tutorial landed under `worlds/duckscandrive/docs/` — the one referenced by `DucksWeb.tutorials`.
+- ⏳ **Future, not pursued:** websocket-sharp compression (`permessage-deflate`) — server warned the client will stop working in the future without it. Harmonic patch to suppress `Finish Banana` / par checks when the seed excluded them (currently the server just rejects unknown ids).
 
 ## Build / deploy
 
@@ -168,7 +177,18 @@ ducks-archipelago/
 │   ├── UpgradePermissionTests.cs
 │   ├── UpgradeLocationIdsTests.cs
 │   ├── ProgressiveItemIdsTests.cs
-│   └── InventoryTests.cs
+│   ├── InventoryTests.cs
+│   ├── BookLocationIdsTests.cs
+│   ├── TimeTrialLocationIdsTests.cs
+│   ├── TrackUnlockItemIdsTests.cs
+│   ├── FillerItemIdsTests.cs
+│   ├── GarageUiTests.cs
+│   ├── CheckedLocationsTests.cs
+│   ├── SlotSettingsTests.cs
+│   ├── MoneyBudgetTests.cs
+│   ├── MessageLogTests.cs
+│   ├── ReconnectBackoffTests.cs
+│   └── ReceivedItemsDedupTests.cs
 └── README.md
 ```
 

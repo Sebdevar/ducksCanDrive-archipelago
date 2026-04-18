@@ -14,9 +14,10 @@ internal enum UpgradeRefusal
 /// `Progressive &lt;Stat&gt;` items received from the server, decides whether a
 /// Garage upgrade should be allowed to proceed and, when refused, why.
 ///
-/// Rule (matches the APWorld's access rules): Tier 1 is always free; Tier N
-/// for N ≥ 2 requires N-1 progressives. To advance past index <c>i</c>, the
-/// player needs <c>i</c> progressives.
+/// Rule (matches the APWorld's access rules): receiving N `Progressive &lt;Stat&gt;`
+/// items permits exactly N tier purchases of that stat — no "free" tier 1.
+/// Equivalently, to advance past tier index <c>i</c> the player needs
+/// <c>&gt; i</c> progressives (i.e. at least <c>i + 1</c>).
 /// </summary>
 internal static class UpgradePermission
 {
@@ -26,7 +27,7 @@ internal static class UpgradePermission
         var index = IndexOf(ladder, currentValue);
         if (index < 0) return UpgradeRefusal.OffGridValue;
         if (index >= UpgradeProgressions.MaxTier) return UpgradeRefusal.AlreadyMaxed;
-        if (index > progressivesReceived) return UpgradeRefusal.NotEnoughProgressives;
+        if (index >= progressivesReceived) return UpgradeRefusal.NotEnoughProgressives;
         return UpgradeRefusal.None;
     }
 

@@ -2,6 +2,7 @@ using System;
 using HarmonyLib;
 using MelonLoader;
 using Photon.Pun;
+using UnityEngine;
 using UnityEngine.SceneManagement;
 
 namespace DucksAP;
@@ -60,11 +61,22 @@ internal static class CarStartPatch
 
     private static void TopUpMoney(Car car)
     {
-        if (car.money >= StartingMoney) return;
-        car.money = StartingMoney;
+        var key = SeedContext.MoneyGrantedKey;
+        var granted = PlayerPrefs.GetInt(key, 0);
+        var result = MoneyGrant.Compute(car.money, StartingMoney, granted);
+        if (result.Topup <= 0)
+        {
+            Melon<Mod>.Logger.Msg($"[car] money budget exhausted (${granted} of ${StartingMoney} granted for seed '{SeedContext.SeedName}')");
+            return;
+        }
+
+        car.money += result.Topup;
         if (car.moneyText != null)
             car.moneyText.text = "$" + car.money.ToString("0");
-        Melon<Mod>.Logger.Msg($"[car] city session: money topped up to ${StartingMoney}");
+        PlayerPrefs.SetInt(key, result.NewGranted);
+        PlayerPrefs.Save();
+        Melon<Mod>.Logger.Msg(
+            $"[car] granted ${result.Topup} (lifetime ${result.NewGranted}/${StartingMoney} for seed '{SeedContext.SeedName}')");
     }
 
     private static void ApplyApTiers(Car car)

@@ -121,6 +121,12 @@ internal sealed class ApClient
             switch (cmd)
             {
                 case "RoomInfo":
+                    var seedName = token["seed_name"]?.ToString();
+                    if (!string.IsNullOrEmpty(seedName))
+                    {
+                        SeedContext.SeedName = seedName!;
+                        _log.Msg($"[ap] seed_name = {seedName}");
+                    }
                     SendConnect();
                     break;
                 case "Connected":

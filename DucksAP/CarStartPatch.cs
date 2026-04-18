@@ -61,22 +61,22 @@ internal static class CarStartPatch
 
     private static void TopUpMoney(Car car)
     {
-        var key = SeedContext.MoneyGrantedKey;
-        var granted = PlayerPrefs.GetInt(key, 0);
-        var result = MoneyGrant.Compute(car.money, StartingMoney, granted);
-        if (result.Topup <= 0)
-        {
-            Melon<Mod>.Logger.Msg($"[car] money budget exhausted (${granted} of ${StartingMoney} granted for seed '{SeedContext.SeedName}')");
-            return;
-        }
+        var spent = PlayerPrefs.GetInt(SeedContext.MoneySpentKey, 0);
+        var remaining = MoneyBudget.RemainingForEntry(StartingMoney, spent);
 
-        car.money += result.Topup;
+        // Overwrite whatever the prefab seeded (stock game puts $500 here on
+        // every City entry); the AP option is the sole cross-session money
+        // source under this policy.
+        car.money = remaining;
         if (car.moneyText != null)
             car.moneyText.text = "$" + car.money.ToString("0");
-        PlayerPrefs.SetInt(key, result.NewGranted);
-        PlayerPrefs.Save();
-        Melon<Mod>.Logger.Msg(
-            $"[car] granted ${result.Topup} (lifetime ${result.NewGranted}/${StartingMoney} for seed '{SeedContext.SeedName}')");
+
+        if (remaining > 0)
+            Melon<Mod>.Logger.Msg(
+                $"[car] city session: money set to ${remaining} (${spent} of ${StartingMoney} spent for seed '{SeedContext.SeedName}')");
+        else
+            Melon<Mod>.Logger.Msg(
+                $"[car] money budget exhausted (${spent} of ${StartingMoney} spent for seed '{SeedContext.SeedName}')");
     }
 
     private static void ApplyApTiers(Car car)

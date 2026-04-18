@@ -13,5 +13,5 @@ internal static class SeedContext
 
     public static string SeedName { get; set; } = DefaultSeedName;
 
-    public static string MoneyGrantedKey => $"DucksAP_MoneyGranted_{SeedName}";
+    public static string MoneySpentKey => $"DucksAP_MoneySpent_{SeedName}";
 }

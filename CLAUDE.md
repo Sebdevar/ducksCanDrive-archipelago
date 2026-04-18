@@ -112,7 +112,7 @@ Single-player-only scoping is only ~21 locations (no upgrades) — too thin.
 - ✅ Books content (8 locations): `Book.OnTriggerEnter` Harmony postfix parses `gameObject.name` (Book1..Book8) and routes to `LocationRouter.OnBookFound`. APWorld extended with `Book 1`..`Book 8` locations + 8 `Rubber Duck` filler items (33 pool total). ID sub-range `0xDCD200..0xDCD208` for book locations; `0xDCD010` for the Rubber Duck filler.
 - ✅ Time-trials content (13 locations): `TimeTrialCar.FinishTimeTrial` Harmony postfix reads `SceneManager.GetActiveScene().name` + `totalTimer` to fire a "Finish &lt;track&gt;" check and, when `totalTimer < par`, a "Beat par on &lt;track&gt;" check. 7 finishes (all tracks) + 6 pars (Banana has no par) = 13 new locations; pool grows to 46 items (25 progressives + 21 Rubber Ducks), 47 locations. Sub-ranges `0xDCD300..` finishes and `0xDCD400..` par-times. New "Time Trials" region connected directly from Menu — no AP gating on track access.
 - ✅ `starting_money` per-slot AP option: APWorld `StartingMoney` Range option (default 12,500) → `fill_slot_data` → mod's `ApClient.ApplySlotData` parses via `SlotSettings.ReadStartingMoney` and assigns to `CarStartPatch.StartingMoney`. Mutable static replaces the former const; defaults match on both sides.
-- ✅ Lifetime-per-seed money cap: `MoneyGrant.Compute` is the pure top-up policy — aim to bring `Car.money` up to `starting_money`, but never grant more than `starting_money - grantedSoFar` across all City entries for this seed. Counter lives in `PlayerPrefs` keyed by `DucksAP_MoneyGranted_<seed_name>` (seed name sourced from the `RoomInfo.seed_name` field in `SeedContext`). Previous "re-enter for infinite money" loophole is now closed; once the budget is spent, players earn the rest via the stock Photon delivery loop.
+- ✅ Per-seed money pool (replaces stock behaviour): `starting_money` is a lifetime budget shared across all City entries. `CarStartPatch` overwrites the prefab's stock $500 with `MoneyBudget.RemainingForEntry(starting_money, spent_so_far)`; `UpgradeFeePatch` posts every $500 spend to a `DucksAP_MoneySpent_<seed_name>` PlayerPrefs counter. Seed name comes from `RoomInfo.seed_name` via `SeedContext`. Deliveries still earn money in-session (stock `PayDay`) but don't persist — the AP option is the sole cross-session money source.
 - ✅ Strict upgrade rule: `UpgradePermission.CheckRefusal` now returns `NotEnoughProgressives` whenever `index >= progressivesReceived` — receiving N Progressive &lt;Stat&gt; items permits exactly N tier purchases. APWorld's `set_rules` matches (`required = data.tier`). Tier 1 is no longer free sphere-1; Fill seeds from the 21 book + time-trial locations.
 - ⏳ **Next:** make `StartingMoney` a per-slot AP option (send via `slot_data` from the APWorld, read on `Connected` in the mod). Then: Books (`Book.OnTriggerEnter`), Time-trials (`TimeTrialCar.FinishTimeTrial`).
 - ⏳ Then: Books (`Book.OnTriggerEnter`), Time-trials (`TimeTrialCar.FinishTimeTrial`), resync-on-connect from PlayerPrefs + `car.dcd`.
@@ -145,8 +145,9 @@ ducks-archipelago/
 │   ├── GarageEnterPatch.cs     # repaints the garage's per-stat tier squares on entry
 │   ├── GarageUi.cs             # pure tier-index → square-count helper (unit-tested)
 │   ├── SlotSettings.cs         # defensive slot_data.starting_money parse (unit-tested)
-│   ├── MoneyGrant.cs           # pure lifetime-cap top-up policy (unit-tested)
-│   ├── SeedContext.cs          # seed_name-scoped PlayerPrefs key for money grants
+│   ├── MoneyBudget.cs          # pure lifetime-cap remaining-budget helper (unit-tested)
+│   ├── UpgradeFeePatch.cs      # Car.UpgradeFee → persistent spent-counter increment
+│   ├── SeedContext.cs          # seed_name-scoped PlayerPrefs key for the spent counter
 │   ├── UpgradeProgressions.cs  # pure tier-ladder lookup (unit-tested)
 │   ├── UpgradePermission.cs    # pure gate logic: can the player buy the next tier? (unit-tested)
 │   ├── UpgradeLocationIds.cs   # mirrors the APWorld's location ID math (unit-tested)

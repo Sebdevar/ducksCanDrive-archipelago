@@ -190,11 +190,18 @@ internal sealed class ApClient
             var fromLocation = item["location"]?.Value<long>();
             var fromPlayer = item["player"]?.Value<int>();
             _inventory.Receive(itemId.Value);
-            var stat = ProgressiveItemIds.TryGetStat(itemId.Value);
-            var label = stat is null ? $"id={itemId}" : $"Progressive {stat} (now {_inventory.Progressives(stat)})";
-            _log.Msg($"[ap] item {label} from player={fromPlayer} location={fromLocation}");
+            _log.Msg($"[ap] item {LabelFor(itemId.Value)} from player={fromPlayer} location={fromLocation}");
         }
         MaybeSendGoal();
+    }
+
+    private string LabelFor(long itemId)
+    {
+        var stat = ProgressiveItemIds.TryGetStat(itemId);
+        if (stat is not null) return $"Progressive {stat} (now {_inventory.Progressives(stat)})";
+        var filler = FillerItemIds.NameOf(itemId);
+        if (filler is not null) return filler;
+        return $"id={itemId}";
     }
 
     private void MaybeSendGoal()

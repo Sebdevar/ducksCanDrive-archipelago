@@ -105,7 +105,7 @@ Single-player-only scoping is only ~21 locations (no upgrades) — too thin.
 - ✅ Gate verified in-game (2026-04-18): reconnect replayed prior items into Inventory; Speed/Acceleration click at 105/21 logged `[gate] refused ...` without mutating state; Offroad Tier 2 permitted because one Progressive Offroad was already in hand; Fill had placed a Progressive Speed on Offroad Tier 2 to unblock the Speed ladder later. End-to-end AP ↔ mod ↔ game loop is solid.
 - ✅ Root-caused the "car stats reset between sessions" observation: `Car.Start` explicitly resets stats on every City entry (see "City session lifecycle" above). Not a bug, a design choice.
 - ✅ `CarStartPatch` — Harmony postfix, guarded by `PhotonView.IsMine`. On City entry: tops money up to $12,500, refreshes the money UI text, and **respawns the car at the highest contiguous tier the player has already checked** (per-stat, sourced from the server's `checked_locations` in the Connected packet via `CheckedLocations`). Distinct from received-count / gate logic: that still uses `Inventory`. SaveCar'd so time-trial scenes load the respawned stats.
-- ⚠️ Known UI wart: auto-applied tiers don't colour the garage's tier squares (`speedUI[i].color = green`) because the stock game only does that inside `Garage.UpgradeX`. A single in-game click of the next tier still paints *that* square correctly. Fix is a `Garage.OnTriggerEnter` postfix that walks the 5 private `Image[]` fields — deferred until asked for.
+- ✅ Garage-UI tier-square paint: `GarageEnterPatch` postfixes `Garage.OnTriggerEnter` and repaints the five private `Image[]` rows (`speedUI`/`accelerationUI`/`offroadUI`/`boostUI`/`handlingUI`) to match the car's current stats via `HarmonyLib.Traverse`. Pure helper `GarageUi.GreenSquareCount(stat, value)` is tested and feeds the paint count.
 - ✅ Gate refusal messages now distinguish "already fully upgraded" from "awaiting Progressive X" (off-grid / unknown-stat cases too), driven by a new `UpgradeRefusal` enum + `UpgradePermission.CheckRefusal`.
 - ✅ Seed-complete signal: `ApClient.MaybeSendGoal` sends `StatusUpdate { status: 30 (CLIENT_GOAL) }` once `Inventory.AllUpgradesReceived` flips true, and only once per session. That's the AP-level "I beat my game" notification.
 - 🎉 **Solo-seed MVP complete (2026-04-18):** full AP loop — Connect → LocationChecks → ReceivedItems → in-game gate → car respawn at checked tiers → CLIENT_GOAL — verified end-to-end against a live server. Upgrade content pool (25 locations) fully exercised. Books, time-trials, and per-slot options are the next content/quality-of-life expansions.
@@ -140,6 +140,9 @@ ducks-archipelago/
 │   ├── TimeTrialPatch.cs       # TimeTrialCar.FinishTimeTrial → finish + par checks
 │   ├── TimeTrialLocationIds.cs # track scene name ↔ display ↔ par; finish/par id math
 │   ├── FillerItemIds.cs        # Rubber Duck name lookup for the received-items log
+│   ├── GarageEnterPatch.cs     # repaints the garage's per-stat tier squares on entry
+│   ├── GarageUi.cs             # pure tier-index → square-count helper (unit-tested)
+│   ├── SlotSettings.cs         # defensive slot_data.starting_money parse (unit-tested)
 │   ├── UpgradeProgressions.cs  # pure tier-ladder lookup (unit-tested)
 │   ├── UpgradePermission.cs    # pure gate logic: can the player buy the next tier? (unit-tested)
 │   ├── UpgradeLocationIds.cs   # mirrors the APWorld's location ID math (unit-tested)

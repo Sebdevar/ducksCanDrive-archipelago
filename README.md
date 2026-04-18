@@ -18,17 +18,17 @@ Feature-complete for solo and multi play:
 
 ## Prereqs
 
-- *Ducks Can Drive* installed (default path assumed: `E:\SteamLibrary\steamapps\common\Ducks Can Drive`)
+- *Ducks Can Drive* installed. To find the install folder: in Steam, right-click the game → *Manage* → *Browse local files*.
 - .NET SDK 8.x on PATH (`dotnet build` / `dotnet test`). JetBrains Rider works too.
 - MelonLoader installed into the game folder (instructions below)
 
 ## Install MelonLoader into the game
 
 1. Download **MelonLoader x64** from <https://melonwiki.xyz/> or <https://github.com/LavaGang/MelonLoader/releases> (pick the latest `MelonLoader.x64.zip`).
-2. Extract the zip **into the game folder** (`E:\SteamLibrary\steamapps\common\Ducks Can Drive`) so you end up with a `MelonLoader\` folder next to `Ducks Can Drive.exe`.
+2. Extract the zip **into the game folder** (the one containing `Ducks Can Drive.exe`) so a `MelonLoader\` folder sits next to the executable.
 3. Launch the game once — MelonLoader bootstraps itself and creates `Mods\`, `Plugins\`, and `UserData\` folders.
 
-> If the default game path differs on your machine, set the `DUCKS_DIR` environment variable or edit `Directory.Build.props` to point at your install.
+> Point the build at your install by setting the `DUCKS_DIR` environment variable (or editing `Directory.Build.props` locally).
 
 ## Build & test
 

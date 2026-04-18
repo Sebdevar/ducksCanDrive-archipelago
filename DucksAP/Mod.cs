@@ -37,6 +37,7 @@ public sealed class Mod : MelonMod
         LocationRouter.Client = _ap;
         UpgradePatches.ReceivedCount = _inventory.Progressives;
         CarStartPatch.HighestCheckedTier = _checkedLocations.MaxContiguousTier;
+        TimeTrialMenuPatches.IsTrackUnlocked = _inventory.IsTrackUnlocked;
         _ap.Start();
     }
 
@@ -45,6 +46,7 @@ public sealed class Mod : MelonMod
         LocationRouter.Client = null;
         UpgradePatches.ReceivedCount = _ => int.MaxValue;
         CarStartPatch.HighestCheckedTier = _ => 0;
+        TimeTrialMenuPatches.IsTrackUnlocked = _ => true;
         _ap?.Stop();
         _ap = null;
         _inventory = null;

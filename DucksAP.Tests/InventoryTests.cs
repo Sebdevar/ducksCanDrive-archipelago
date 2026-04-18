@@ -36,6 +36,32 @@ public class InventoryTests
     }
 
     [Fact]
+    public void Fresh_inventory_has_no_track_unlocks()
+    {
+        var inv = new Inventory();
+        foreach (var track in TimeTrialLocationIds.Tracks)
+            Assert.False(inv.IsTrackUnlocked(track.SceneName));
+    }
+
+    [Fact]
+    public void Receive_flags_the_matching_track_as_unlocked()
+    {
+        var inv = new Inventory();
+        inv.Receive(TrackUnlockItemIds.For("Lake Loop Offline"));
+        Assert.True(inv.IsTrackUnlocked("Lake Loop Offline"));
+        Assert.False(inv.IsTrackUnlocked("Duck Circuit Offline"));
+    }
+
+    [Fact]
+    public void Duplicate_unlock_reception_is_idempotent()
+    {
+        var inv = new Inventory();
+        inv.Receive(TrackUnlockItemIds.For("Banana Offline"));
+        inv.Receive(TrackUnlockItemIds.For("Banana Offline"));
+        Assert.True(inv.IsTrackUnlocked("Banana Offline"));
+    }
+
+    [Fact]
     public void AllUpgradesReceived_is_false_until_every_ladder_is_full()
     {
         var inv = new Inventory();

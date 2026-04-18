@@ -217,6 +217,8 @@ internal sealed class ApClient
     {
         var stat = ProgressiveItemIds.TryGetStat(itemId);
         if (stat is not null) return $"Progressive {stat} (now {_inventory.Progressives(stat)})";
+        var unlock = TrackUnlockItemIds.TryGetDisplayName(itemId);
+        if (unlock is not null) return unlock;
         var filler = FillerItemIds.NameOf(itemId);
         if (filler is not null) return filler;
         return $"id={itemId}";

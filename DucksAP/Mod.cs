@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using MelonLoader;
+using UnityEngine;
 
 [assembly: MelonInfo(typeof(DucksAP.Mod), DucksAP.Mod.Name, DucksAP.Mod.Version, "sebdevar")]
 [assembly: MelonGame("Joseph Cook", "Ducks Can Drive")]
@@ -45,6 +46,29 @@ public sealed class Mod : MelonMod
     {
         if (sceneName == TimeTrialMenuButtonDisabler.TrackSelectSceneName)
             TimeTrialMenuButtonDisabler.Apply();
+    }
+
+    private static GUIStyle? _messageStyle;
+
+    public override void OnGUI()
+    {
+        _messageStyle ??= new GUIStyle(GUI.skin.label)
+        {
+            fontSize = 16,
+            fontStyle = FontStyle.Bold,
+            normal = { textColor = Color.white },
+        };
+
+        var active = MessageLog.Active();
+        for (var i = 0; i < active.Count; i++)
+        {
+            var rect = new Rect(16, 16 + i * 22, 720, 22);
+            // Simple drop shadow for legibility over the game's white-heavy UI.
+            var shadowRect = new Rect(rect.x + 1, rect.y + 1, rect.width, rect.height);
+            var shadowStyle = new GUIStyle(_messageStyle) { normal = { textColor = Color.black } };
+            GUI.Label(shadowRect, active[i], shadowStyle);
+            GUI.Label(rect, active[i], _messageStyle);
+        }
     }
 
     public override void OnDeinitializeMelon()

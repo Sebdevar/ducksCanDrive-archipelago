@@ -55,11 +55,16 @@ internal sealed class ApClient
         }
 
         _ws = new WebSocket(_url);
-        _ws.OnOpen += (_, _) => _log.Msg($"[ap] connected to {_url}");
+        _ws.OnOpen += (_, _) =>
+        {
+            _log.Msg($"[ap] connected to {_url}");
+            MessageLog.Post("Connected to Archipelago");
+        };
         _ws.OnClose += (_, e) =>
         {
             _connected = false;
             _log.Msg($"[ap] disconnected: {e.Code} {e.Reason}");
+            MessageLog.Post($"Disconnected from Archipelago ({e.Code})");
         };
         _ws.OnError += (_, e) => _log.Error($"[ap] socket error: {e.Message}");
         _ws.OnMessage += (_, e) => HandleMessage(e.Data);
@@ -208,7 +213,9 @@ internal sealed class ApClient
             var fromLocation = item["location"]?.Value<long>();
             var fromPlayer = item["player"]?.Value<int>();
             _inventory.Receive(itemId.Value);
-            _log.Msg($"[ap] item {LabelFor(itemId.Value)} from player={fromPlayer} location={fromLocation}");
+            var label = LabelFor(itemId.Value);
+            _log.Msg($"[ap] item {label} from player={fromPlayer} location={fromLocation}");
+            MessageLog.Post($"Received {label}");
         }
         MaybeSendGoal();
     }
@@ -238,5 +245,6 @@ internal sealed class ApClient
         _ws?.Send(packet.ToString(Formatting.None));
         _goalSent = true;
         _log.Msg("[ap] -> StatusUpdate (CLIENT_GOAL) — all 25 progressives received, seed complete!");
+        MessageLog.Post("Seed complete — goal sent!");
     }
 }
